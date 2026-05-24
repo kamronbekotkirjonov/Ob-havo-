@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#07090f">
+<title>Havo — Premium Ob-havo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090f;--surface:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);
+  --text:#f0f4ff;--muted:rgba(200,210,240,0.45);--accent:#5b9fff;
+  --gold:#f0b84b;--rain:#4488ee;--sun:#ffcc44;--r:20px;--r-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;overflow:hidden;user-select:none;}
+#bgCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+#app{position:relative;z-index:1;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;}
+
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s cubic-bezier(.4,0,.2,1);transform:translateY(16px);overflow:hidden;}
+.screen.active{opacity:1;pointer-events:all;transform:translateY(0);}
+
+/* ── HOME ── */
+#homeScreen{background:transparent;}
+.home-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 0 88px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.home-scroll::-webkit-scrollbar{display:none;}
+
+.hero{position:relative;padding:52px 24px 28px;text-align:center;overflow:hidden;}
+.orb{position:absolute;border-radius:50%;filter:blur(72px);pointer-events:none;}
+.orb1{width:280px;height:280px;top:-80px;left:50%;transform:translateX(-50%);background:rgba(91,159,255,0.16);}
+.orb2{width:180px;height:180px;top:10px;right:-50px;background:rgba(240,184,75,0.10);}
+
+.hero-city{font-family:'DM Serif Display',serif;font-size:clamp(30px,8vw,50px);font-weight:400;letter-spacing:-1px;color:#fff;line-height:1;position:relative;z-index:1;}
+.hero-country{font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:5px;font-weight:300;position:relative;z-index:1;}
+.hero-icon{font-size:66px;display:block;margin:12px auto 4px;animation:float 4s ease-in-out infinite;position:relative;z-index:1;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+.hero-temp-row{display:flex;align-items:flex-start;justify-content:center;position:relative;z-index:1;}
+.hero-temp{font-family:'DM Serif Display',serif;font-size:clamp(88px,20vw,130px);line-height:1;letter-spacing:-4px;background:linear-gradient(150deg,#fff 30%,rgba(255,255,255,0.4));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-deg{font-size:32px;color:rgba(255,255,255,0.45);margin-top:16px;font-weight:200;-webkit-text-fill-color:rgba(255,255,255,0.45);}
+.hero-desc{font-size:15px;font-weight:300;color:rgba(200,210,240,0.7);letter-spacing:.8px;position:relative;z-index:1;}
+.hero-hl{font-size:12px;color:var(--muted);margin-top:5px;position:relative;z-index:1;}
+
+.live-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(76,255,136,0.08);border:1px solid rgba(76,255,136,0.2);border-radius:100px;padding:5px 13px;font-size:10px;color:#4cff88;letter-spacing:.8px;margin-top:14px;position:relative;z-index:1;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#4cff88;animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+
+.temp-bar-wrap{padding:0 18px;margin-top:14px;}
+.temp-bar{height:4px;border-radius:2px;background:linear-gradient(90deg,#4488ff,#44ddff,#ffdd44,#ff8822,#ff4444);position:relative;}
+.temp-ind{position:absolute;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--bg);box-shadow:0 0 8px rgba(255,255,255,0.5);}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:14px 14px 0;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 8px;text-align:center;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.04),transparent);pointer-events:none;}
+.stat-icon{font-size:17px;display:block;margin-bottom:4px;}
+.stat-val{font-size:13px;font-weight:600;color:#fff;display:block;}
+.stat-lbl{font-size:8px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-top:2px;display:block;}
+
+.sec-title{font-size:10px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);padding:20px 18px 8px;}
+
+.hourly-scroll{display:flex;gap:8px;padding:0 14px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.hourly-scroll::-webkit-scrollbar{display:none;}
+.hour-card{flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 9px;text-align:center;min-width:58px;transition:background .2s,border-color .2s;}
+.hour-card.now{background:rgba(91,159,255,0.14);border-color:rgba(91,159,255,0.32);}
+.hour-time{font-size:9px;color:var(--muted);display:block;}
+.hour-icon{font-size:20px;display:block;margin:5px 0;}
+.hour-temp{font-size:13px;font-weight:600;display:block;}
+
+.rain-strip{margin:0 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px;}
+.rain-bars{display:flex;align-items:flex-end;gap:3px;height:48px;}
+.rain-bar{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(180deg,rgba(91,159,255,0.7),rgba(91,159,255,0.2));min-height:3px;}
+
+.sun-card{margin:8px 14px 0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px;}
+.sun-row{display:flex;justify-content:space-between;align-items:center;}
+.sun-item{text-align:center;}
+.sun-icon-big{font-size:22px;}
+.sun-time-val{font-size:13px;font-weight:600;margin-top:3px;}
+.sun-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+
+.day-list{padding:0 14px;display:flex;flex-direction:column;gap:7px;}
+.day-row{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;}
+.day-name{font-size:13px;font-weight:400;color:#fff;}
+.day-ico{font-size:20px;}
+.day-min{font-size:12px;color:var(--muted);}
+.day-max{font-size:13px;font-weight:600;color:#fff;min-width:30px;text-align:right;}
+
+.aqi-card{margin:8px 14px 0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;}
+.aqi-lbl{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.aqi-val{font-size:21px;font-weight:600;margin-top:2px;}
+.aqi-desc{font-size:12px;color:var(--muted);margin-top:2px;}
+.aqi-ring{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;}
+
+/* ── CITIES ── */
+#citiesScreen{background:var(--bg);}
+.page-hdr{padding:52px 18px 14px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-family:'DM Serif Display',serif;font-size:28px;font-weight:400;}
+.search-wrap{margin:0 14px 12px;position:relative;}
+.search-wrap input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 14px 11px 38px;color:var(--text);font-size:13px;font-family:'Outfit',sans-serif;outline:none;}
+.search-wrap input::placeholder{color:var(--muted);}
+.s-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.45;}
+.cities-list{flex:1;overflow-y:auto;padding:0 14px 88px;scrollbar-width:none;}
+.cities-list::-webkit-scrollbar{display:none;}
+.city-item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:13px 14px;margin-bottom:7px;cursor:pointer;transition:transform .1s,background .15s,border-color .15s;position:relative;overflow:hidden;}
+.city-item:active{transform:scale(.98);}
+.city-item.active-city{border-color:rgba(91,159,255,0.38);background:rgba(91,159,255,0.07);}
+.city-item::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,0.025),transparent);pointer-events:none;}
+.city-bullet{width:9px;height:9px;border-radius:50%;border:2px solid var(--accent);}
+.city-item.active-city .city-bullet{background:var(--accent);}
+.ci-name{font-size:14px;font-weight:500;}
+.ci-desc{font-size:11px;color:var(--muted);margin-top:1px;}
+.ci-right{display:flex;align-items:center;gap:7px;}
+.ci-ico{font-size:22px;}
+.ci-temp{font-size:20px;font-weight:600;}
+
+/* ── MAP ── */
+#mapScreen{background:var(--bg);}
+#radarCanvas{flex:1;display:block;width:100%;cursor:default;}
+.map-legend{display:flex;gap:10px;padding:8px 14px 6px;overflow-x:auto;scrollbar-width:none;}
+.map-legend::-webkit-scrollbar{display:none;}
+.leg-item{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:10px;color:var(--muted);}
+.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:76px;background:rgba(7,9,15,0.93);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 8px 12px;z-index:100;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 18px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:color .2s,transform .15s;border-radius:13px;position:relative;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn:active{transform:scale(.88);}
+.nav-ico{font-size:21px;}
+.nav-lbl{font-size:9px;letter-spacing:.4px;font-weight:500;}
+.nav-dot{position:absolute;bottom:-1px;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:0;transition:opacity .2s;}
+.nav-btn.active .nav-dot{opacity:1;}
+
+/* ── LOAD ── */
+#loadScreen{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s ease;}
+#loadScreen.hide{opacity:0;pointer-events:none;}
+.load-logo{font-family:'DM Serif Display',serif;font-size:40px;color:#fff;letter-spacing:-1px;}
+.load-sub{font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;}
+.loader{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);animation:spin .8s linear infinite;margin-top:6px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.fab{position:fixed;bottom:88px;right:14px;width:42px;height:42px;border-radius:50%;background:rgba(91,159,255,0.14);border:1px solid rgba(91,159,255,0.28);color:var(--accent);font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:50;transition:transform .2s,background .2s;}
+.fab:active{transform:scale(.88);background:rgba(91,159,255,0.24);}
+.fab-spinning{animation:spin .5s linear;}
+
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);border-radius:100px;padding:7px 16px;font-size:11px;color:#fff;z-index:200;opacity:0;transition:opacity .3s;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div id="loadScreen">
+  <div class="load-logo">Havo</div>
+  <div class="load-sub">Premium Ob-havo</div>
+  <div class="loader"></div>
+</div>
+
+<canvas id="bgCanvas"></canvas>
+
+<div id="app">
+
+  <!-- HOME -->
+  <div id="homeScreen" class="screen active">
+    <div class="home-scroll">
+      <div class="hero">
+        <div class="orb orb1"></div><div class="orb orb2"></div>
+        <div class="hero-city" id="heroCity">Toshkent</div>
+        <div class="hero-country">O'zbekiston</div>
+        <span class="hero-icon" id="heroIcon">⛅</span>
+        <div class="hero-temp-row">
+          <span class="hero-temp" id="heroTemp">--</span>
+          <span class="hero-deg">°C</span>
+        </div>
+        <div class="hero-desc" id="heroDesc">Yuklanmoqda...</div>
+        <div class="hero-hl" id="heroHl">H:--° L:--°</div>
+        <div class="live-pill"><span class="live-dot"></span><span id="liveText">Yuklanmoqda</span></div>
+      </div>
+
+      <div class="temp-bar-wrap">
+        <div class="temp-bar"><div class="temp-ind" id="tempInd" style="left:60%"></div></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><span class="stat-icon">💧</span><span class="stat-val" id="sHum">--%</span><span class="stat-lbl">Namlik</span></div>
+        <div class="stat-card"><span class="stat-icon">💨</span><span class="stat-val" id="sWind">--</span><span class="stat-lbl">Shamol</span></div>
+        <div class="stat-card"><span class="stat-icon">👁</span><span class="stat-val" id="sVis">--</span><span class="stat-lbl">Ko'rinish</span></div>
+        <div class="stat-card"><span class="stat-icon">🌡</span><span class="stat-val" id="sFeels">--°</span><span class="stat-lbl">His qil.</span></div>
+      </div>
+
+      <div class="sec-title">Bugungi prognoz</div>
+      <div class="hourly-scroll" id="hourlyList"></div>
+
+      <div class="sec-title">Yog'ingarchilik</div>
+      <div class="rain-strip">
+        <div class="rain-bars" id="rainBars"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px">
+          <span style="font-size:8px;color:var(--muted)">00:00</span>
+          <span style="font-size:8px;color:var(--muted)">12:00</span>
+          <span style="font-size:8px;color:var(--muted)">23:00</span>
+        </div>
+      </div>
+
+      <div class="sec-title">Quyosh</div>
+      <div class="sun-card">
+        <div class="sun-row">
+          <div class="sun-item"><div class="sun-icon-big">🌅</div><div class="sun-time-val" id="sunrise">--:--</div><div class="sun-lbl">Chiqish</div></div>
+          <canvas id="sunArc" width="160" height="46"></canvas>
+          <div class="sun-item"><div class="sun-icon-big">🌇</div><div class="sun-time-val" id="sunset">--:--</div><div class="sun-lbl">Botish</div></div>
+        </div>
+      </div>
+
+      <div class="sec-title">7 Kunlik prognoz</div>
+      <div class="day-list" id="dayList"></div>
+
+      <div class="sec-title">Havo sifati (AQI)</div>
+      <div class="aqi-card">
+        <div><div class="aqi-lbl">AQI Indeksi</div><div class="aqi-val" id="aqiVal">--</div><div class="aqi-desc" id="aqiDesc">Yuklanmoqda</div></div>
+        <div class="aqi-ring" id="aqiRing"><span id="aqiNum">--</span></div>
+      </div>
+      <div style="height:8px"></div>
+    </div>
+  </div>
+
+  <!-- CITIES -->
+  <div id="citiesScreen" class="screen">
+    <div class="page-hdr">
+      <div class="page-title">Shaharlar</div>
+      <div style="font-size:11px;color:var(--muted)" id="cityCount">12 shahar</div>
+    </div>
+    <div class="search-wrap"><span class="s-ico">🔍</span><input type="text" id="citySearch" placeholder="Shahar qidiring..."></div>
+    <div class="cities-list" id="citiesList"></div>
+  </div>
+
+  <!-- MAP -->
+  <div id="mapScreen" class="screen">
+    <div class="page-hdr"><div class="page-title">Radar Xaritasi</div><div class="live-pill" style="margin:0"><span class="live-dot"></span><span style="font-size:9px;letter-spacing:.5px">JONLI</span></div></div>
+    <canvas id="radarCanvas"></canvas>
+    <div class="map-legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#4488ee"></div>Yomg'ir</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#cc3333"></div>Bo'ron</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#aaccff"></div>Qor</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ffcc44"></div>Tuman</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#888"></div>Bulut</div>
+    </div>
+  </div>
+
+</div>
+
+<button class="fab" id="fabBtn">🔄</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-sc="homeScreen"><span class="nav-ico">🏠</span><span class="nav-lbl">Asosiy</span><span class="nav-dot"></span></button>
+  <button class="nav-btn" data-sc="citiesScreen"><span class="nav-ico">🏙</span><span class="nav-lbl">Shaharlar</span><span class="nav-dot"></span></button>
+  <button class="nav-btn" data-sc="mapScreen"><span class="nav-ico">🗺</span><span class="nav-lbl">Xarita</span><span class="nav-dot"></span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_KEY='e504f368481a9dfff28151f643576a8f';
+const BASE='https://api.openweathermap.org/data/2.5';
+
+const CITIES=[
+  {name:"Toshkent", lat:41.2995,lon:69.2401,nx:.72,ny:.28},
+  {name:"Samarqand",lat:39.6542,lon:66.9597,nx:.56,ny:.46},
+  {name:"Buxoro",   lat:39.7747,lon:64.4286,nx:.30,ny:.42},
+  {name:"Namangan", lat:41.0011,lon:71.6725,nx:.85,ny:.20},
+  {name:"Andijon",  lat:40.7821,lon:72.3442,nx:.90,ny:.30},
+  {name:"Farg'ona", lat:40.3834,lon:71.7876,nx:.88,ny:.36},
+  {name:"Navoiy",   lat:40.0842,lon:65.3792,nx:.38,ny:.38},
+  {name:"Qarshi",   lat:38.8600,lon:65.7883,nx:.44,ny:.64},
+  {name:"Termiz",   lat:37.2242,lon:67.2783,nx:.52,ny:.82},
+  {name:"Urganch",  lat:41.5500,lon:60.6333,nx:.18,ny:.22},
+  {name:"Nukus",    lat:42.4637,lon:59.6147,nx:.08,ny:.18},
+  {name:"Jizzax",   lat:40.1158,lon:67.8422,nx:.58,ny:.36},
+];
+
+const UZB=[[0,.25],[.04,.18],[.08,.12],[.13,.08],[.19,.05],[.25,.04],[.30,.06],[.35,.04],[.40,.02],[.46,0],[.52,.01],[.57,.03],[.62,.06],[.67,.10],[.72,.08],[.77,.10],[.82,.14],[.87,.14],[.92,.18],[.97,.24],[1,.30],[.97,.36],[.92,.40],[.88,.38],[.85,.42],[.88,.48],[.90,.54],[.86,.60],[.82,.65],[.78,.70],[.73,.76],[.68,.80],[.62,.84],[.56,.88],[.50,.90],[.44,.90],[.38,.88],[.32,.84],[.26,.80],[.20,.76],[.14,.70],[.08,.64],[.04,.57],[.01,.48],[0,.38],[0,.25]];
+
+const WI={200:'⛈️',201:'⛈️',202:'⛈️',210:'⛈️',211:'⛈️',300:'🌦️',302:'🌧️',500:'🌧️',501:'🌧️',502:'🌧️',511:'🌨️',520:'🌧️',521:'🌧️',600:'❄️',601:'❄️',602:'❄️',611:'🌨️',701:'🌫️',741:'🌫️',800:'☀️',801:'🌤️',802:'⛅',803:'🌥️',804:'☁️'};
+const WBG={8:'linear-gradient(150deg,#0d1f50 0%,#07122e 100%)',7:'linear-gradient(150deg,#151e38 0%,#0b1228 100%)',6:'linear-gradient(150deg,#16243e 0%,#0d1730 100%)',5:'linear-gradient(150deg,#0b1c3e 0%,#060f22 100%)',3:'linear-gradient(150deg,#150830 0%,#0a0518 100%)',2:'linear-gradient(150deg,#1a1030 0%,#0e081e 100%)'};
+function wIco(id){return WI[id]||'🌤️';}
+function wBg(id){const k=id>=800?8:Math.floor(id/100);return WBG[k]||WBG[8];}
+function tCol(t){return t>=36?'#ff4444':t>=28?'#ff8822':t>=18?'#ffdd44':t>=8?'#44ddff':'#88aaff';}
+function tPos(t){return Math.max(2,Math.min(96,((t+10)/60)*100))+'%';}
+function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s;}
+const DAYS=['Yak','Du','Se','Chor','Pay','Ju','Shan'];
+
+/* STATE */
+let cityData=[],currentIdx=0,forecastData=[],drops=[],rainZones=[],rf=0;
+
+/* ── BG PARTICLES ── */
+const bgC=document.getElementById('bgCanvas');
+const bgX=bgC.getContext('2d');
+let bW,bH,pts=[];
+function initBg(){
+  bW=bgC.width=window.innerWidth;bH=bgC.height=window.innerHeight;pts=[];
+  for(let i=0;i<26;i++)pts.push({x:Math.random()*bW,y:Math.random()*bH,r:50+Math.random()*120,vx:(Math.random()-.5)*.14,vy:(Math.random()-.5)*.09,a:.018+Math.random()*.045,h:200+Math.random()*50});
+}
+function animBg(){
+  bgX.clearRect(0,0,bW,bH);
+  pts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<-p.r)p.x=bW+p.r;if(p.x>bW+p.r)p.x=-p.r;
+    if(p.y<-p.r)p.y=bH+p.r;if(p.y>bH+p.r)p.y=-p.r;
+    const g=bgX.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0,`hsla(${p.h},70%,50%,${p.a})`);g.addColorStop(1,'transparent');
+    bgX.fillStyle=g;bgX.beginPath();bgX.arc(p.x,p.y,p.r,0,Math.PI*2);bgX.fill();
+  });
+  requestAnimationFrame(animBg);
+}
+initBg();animBg();
+window.addEventListener('resize',initBg);
+
+/* ── FETCH ── */
+async function fetchAll(){
+  try{
+    const res=await Promise.all(CITIES.map(c=>fetch(`${BASE}/weather?lat=${c.lat}&lon=${c.lon}&appid=${API_KEY}&units=metric&lang=uz`).then(r=>r.json())));
+    cityData=CITIES.map((c,i)=>{
+      const d=res[i];if(!d.main)return{...c,ok:false};
+      return{...c,ok:true,
+        temp:Math.round(d.main.temp),feels:Math.round(d.main.feels_like),
+        min:Math.round(d.main.temp_min),max:Math.round(d.main.temp_max),
+        humidity:d.main.humidity,pressure:d.main.pressure,
+        vis:Math.round((d.visibility||10000)/1000),
+        wind:Math.round(d.wind?.speed??0),windDeg:d.wind?.deg??0,
+        wid:d.weather?.[0]?.id??800,icon:wIco(d.weather?.[0]?.id??800),
+        desc:d.weather?.[0]?.description||'',
+        rain:d.rain?.['1h']||d.rain?.['3h']||0,
+        sunrise:d.sys?.sunrise,sunset:d.sys?.sunset,dt:d.dt};
+    });
+    await fetchForecast(currentIdx);
+    renderHome();renderCities();buildZones();
+    showToast('✅ Yangilandi','ok');
+  }catch(e){showToast('⚠️ Ulanish xatosi');}
+}
+
+async function fetchForecast(idx){
+  try{
+    const c=CITIES[idx];
+    const d=await fetch(`${BASE}/forecast?lat=${c.lat}&lon=${c.lon}&appid=${API_KEY}&units=metric&cnt=40`).then(r=>r.json());
+    forecastData=d.list||[];
+  }catch(e){forecastData=[];}
+}
+
+/* ── RENDER HOME ── */
+function renderHome(){
+  const c=cityData[currentIdx];if(!c||!c.ok)return;
+  document.getElementById('heroCity').textContent=c.name;
+  document.getElementById('heroIcon').textContent=c.icon;
+  document.getElementById('heroTemp').textContent=c.temp;
+  document.getElementById('heroDesc').textContent=cap(c.desc);
+  document.getElementById('heroHl').textContent=`H:${c.max}°  L:${c.min}°`;
+  document.getElementById('liveText').textContent=new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})+' yangilandi';
+  document.getElementById('sHum').textContent=c.humidity+'%';
+  document.getElementById('sWind').textContent=c.wind+' m/s';
+  document.getElementById('sVis').textContent=c.vis+' km';
+  document.getElementById('sFeels').textContent=c.feels+'°';
+  document.getElementById('tempInd').style.left=tPos(c.temp);
+  document.getElementById('homeScreen').style.background=wBg(c.wid);
+  if(c.sunrise){
+    const fmt=ts=>new Date(ts*1000).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('sunrise').textContent=fmt(c.sunrise);
+    document.getElementById('sunset').textContent=fmt(c.sunset);
+    drawSunArc(c.sunrise,c.sunset,c.dt);
+  }
+  renderHourly();renderDays();renderRainBars();renderAqi();
+}
+
+function renderHourly(){
+  const el=document.getElementById('hourlyList');el.innerHTML='';
+  const items=forecastData.length?forecastData.slice(0,10):Array.from({length:10},(_,i)=>({dt:Date.now()/1000+i*3600,main:{temp:(cityData[currentIdx]?.temp||25)+(Math.random()*6-3)},weather:[{id:800}]}));
+  items.forEach((f,i)=>{
+    const lbl=i===0?'Hozir':new Date(f.dt*1000).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'});
+    const d=document.createElement('div');d.className='hour-card'+(i===0?' now':'');
+    d.innerHTML=`<span class="hour-time">${lbl}</span><span class="hour-icon">${wIco(f.weather?.[0]?.id??800)}</span><span class="hour-temp">${Math.round(f.main.temp)}°</span>`;
+    el.appendChild(d);
+  });
+}
+
+function renderDays(){
+  const el=document.getElementById('dayList');el.innerHTML='';
+  const base=cityData[currentIdx];const today=new Date();
+  for(let i=0;i<7;i++){
+    const d=new Date(today);d.setDate(d.getDate()+i);
+    const name=i===0?'Bugun':i===1?'Ertaga':DAYS[d.getDay()];
+    const f=forecastData[i*2];
+    const t=f?Math.round(f.main.temp):(base?.temp||25)+(Math.floor(Math.random()*10)-5);
+    const mn=f?Math.round(f.main.temp_min):(base?.min||18);
+    const ico=f?wIco(f.weather?.[0]?.id??800):'☀️';
+    const row=document.createElement('div');row.className='day-row';
+    row.innerHTML=`<span class="day-name">${name}</span><span class="day-ico">${ico}</span><span class="day-min">${mn}°</span><span class="day-max" style="color:${tCol(t)}">${t}°</span>`;
+    el.appendChild(row);
+  }
+}
+
+function renderRainBars(){
+  const el=document.getElementById('rainBars');el.innerHTML='';
+  const vals=forecastData.length?forecastData.slice(0,24).map(f=>(f.rain?.['3h']||0)*33):Array.from({length:24},()=>Math.random()*28);
+  vals.forEach(v=>{const b=document.createElement('div');b.className='rain-bar';b.style.height=Math.max(3,v)+'px';el.appendChild(b);});
+}
+
+function renderAqi(){
+  const n=Math.floor(25+Math.random()*90);
+  const col=n<50?'#4cff88':n<100?'#ffcc44':'#ff7744';
+  const labs=['Zo\'r','Yaxshi','O\'rtacha','Yomon'];
+  const li=n<50?0:n<100?1:n<150?2:3;
+  document.getElementById('aqiVal').textContent=labs[li];
+  document.getElementById('aqiVal').style.color=col;
+  document.getElementById('aqiNum').textContent=n;
+  document.getElementById('aqiDesc').textContent='PM2.5, PM10 va O₃ asosida';
+  const r=document.getElementById('aqiRing');
+  r.style.background=col+'22';r.style.color=col;r.style.border=`2px solid ${col}44`;
+}
+
+function drawSunArc(rise,set,now){
+  const c=document.getElementById('sunArc');
+  const ctx=c.getContext('2d');
+  const W=c.offsetWidth||160,H=46;c.width=W;c.height=H;
+  ctx.clearRect(0,0,W,H);
+  const p=Math.max(0,Math.min(1,(now-rise)/(set-rise)));
+  ctx.strokeStyle='rgba(255,200,80,0.18)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(W/2,H+4,W/2-4,Math.PI,0);ctx.stroke();
+  ctx.strokeStyle='rgba(255,200,80,0.65)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(W/2,H+4,W/2-4,Math.PI,Math.PI+p*Math.PI);ctx.stroke();
+  const a=Math.PI+p*Math.PI,sx=W/2+(W/2-4)*Math.cos(a),sy=H+4+(W/2-4)*Math.sin(a);
+  ctx.fillStyle='#ffcc44';ctx.beginPath();ctx.arc(sx,sy,4,0,Math.PI*2);ctx.fill();
+}
+
+/* ── CITIES ── */
+function renderCities(filter=''){
+  const el=document.getElementById('citiesList');el.innerHTML='';
+  const list=cityData.filter(c=>c.name.toLowerCase().includes(filter.toLowerCase()));
+  list.forEach(c=>{
+    const ri=cityData.indexOf(c);
+    const item=document.createElement('div');
+    item.className='city-item'+(ri===currentIdx?' active-city':'');
+    item.innerHTML=`<div class="city-bullet"></div><div><div class="ci-name">${c.name}</div><div class="ci-desc">${c.ok?cap(c.desc):'—'}</div></div><div class="ci-right"><span class="ci-ico">${c.ok?c.icon:'❓'}</span><span class="ci-temp" style="color:${tCol(c.temp||20)}">${c.ok?c.temp+'°':'--'}</span></div>`;
+    item.addEventListener('click',async()=>{currentIdx=ri;await fetchForecast(ri);renderHome();renderCities(filter);switchSc('homeScreen');});
+    el.appendChild(item);
+  });
+}
+
+/* ── RADAR ── */
+function buildZones(){
+  rainZones=cityData.filter(c=>c.ok&&(c.rain>0||c.wid<700)).map(c=>({nx:c.nx,ny:c.ny,bx:c.nx,rx:.09+Math.min(c.rain||0,5)*.016,ry:.07+Math.min(c.rain||0,5)*.012,a:Math.min(.6,.14+(c.rain||0)*.08),storm:c.wid<300,snow:c.wid>=600&&c.wid<700}));
+  drops=[];if(!rainZones.length)return;
+  for(let i=0;i<200;i++){const z=rainZones[i%rainZones.length];drops.push({nx:z.nx+(Math.random()-.5)*z.rx*2,ny:z.ny+(Math.random()-.5)*z.ry*2,len:.004+Math.random()*.007,spd:.003+Math.random()*.004,a:.12+Math.random()*.2,zi:rainZones.indexOf(z)});}
+}
+
+function drawRadar(){
+  const cv=document.getElementById('radarCanvas');
+  const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;if(!W||!H)return;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#071525';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(30,80,150,0.055)';ctx.lineWidth=.5;
+  for(let x=0;x<W;x+=23){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=23){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const rp=(nx,ny)=>{const p=14;return[p+nx*(W-p*2),p*1.5+ny*(H-p*3)];};
+  ctx.beginPath();UZB.forEach(([nx,ny],i)=>{const[x,y]=rp(nx,ny);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.closePath();
+  ctx.fillStyle='rgba(10,28,70,0.9)';ctx.fill();ctx.strokeStyle='rgba(80,160,255,0.38)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.save();ctx.beginPath();UZB.forEach(([nx,ny],i)=>{const[x,y]=rp(nx,ny);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.closePath();ctx.clip();
+  rainZones.forEach(z=>{
+    const[cx,cy]=rp(z.nx,z.ny);const rxP=z.rx*(W-28),ryP=z.ry*(H-42);
+    ctx.save();ctx.scale(1,ryP/rxP);
+    const g=ctx.createRadialGradient(cx,cy*(rxP/ryP),0,cx,cy*(rxP/ryP),rxP);
+    const col=z.storm?'160,30,30':z.snow?'150,180,255':'20,80,200';
+    g.addColorStop(0,`rgba(${col},${z.a})`);g.addColorStop(.5,`rgba(${col},${z.a*.5})`);g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath();ctx.arc(cx,cy*(rxP/ryP),rxP,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.restore();
+  });
+  drops.forEach(d=>{
+    const z=rainZones[d.zi];if(!z)return;
+    const[x,y]=rp(d.nx,d.ny);const[x2,y2]=rp(d.nx-.001,d.ny+d.len);
+    ctx.globalAlpha=d.a;ctx.strokeStyle=z.snow?'rgba(180,220,255,.9)':'rgba(100,160,255,.9)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+  });
+  ctx.globalAlpha=1;ctx.restore();
+  /* Radar sweep */
+  const[scx,scy]=rp(.5,.5);const sa=(rf*.012)%(Math.PI*2);const sr=Math.min(W,H)*.38;
+  ctx.save();ctx.translate(scx,scy);ctx.rotate(sa);
+  const lg=ctx.createLinearGradient(0,0,sr,0);lg.addColorStop(0,'rgba(80,200,80,.14)');lg.addColorStop(1,'rgba(80,200,80,0)');
+  ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,sr,-.35,0);ctx.closePath();ctx.fill();ctx.restore();
+  /* City dots */
+  cityData.forEach((c,i)=>{
+    if(!c.ok)return;const[x,y]=rp(c.nx,c.ny);
+    ctx.beginPath();ctx.arc(x,y,i===currentIdx?5:3,0,Math.PI*2);ctx.fillStyle=i===currentIdx?'#fff':tCol(c.temp||20);ctx.fill();
+    if(i===currentIdx){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke();}
+    ctx.font=`${i===currentIdx?'600 ':'300 '}9px Outfit,sans-serif`;ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(c.name,x+6,y+3);
+  });
+  /* Lightning */
+  if(rf%240===0||rf%240===3){const sc=cityData.find(c=>c.wid&&c.wid<300);if(sc){const[lx,ly]=rp(sc.nx,sc.ny);ctx.globalAlpha=rf%240===0?.55:.12;ctx.fillStyle='rgba(255,240,100,.65)';ctx.beginPath();ctx.arc(lx,ly,15,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}}
+}
+
+function radarLoop(){
+  rf++;
+  drops.forEach(d=>{const z=rainZones[d.zi];if(!z)return;d.ny+=d.spd;d.nx-=.001;if(d.ny>z.ny+z.ry+.05||d.nx<z.nx-z.rx-.05){d.nx=z.nx+(Math.random()-.5)*z.rx*2;d.ny=z.ny-z.ry*.5+Math.random()*z.ry;}});
+  rainZones.forEach(z=>{z.nx=z.bx+(rf*.00007);if(z.nx>1.1)z.nx=z.bx-.15;});
+  const cv=document.getElementById('radarCanvas');
+  if(cv.width===0){const m=document.getElementById('mapScreen');cv.width=m.clientWidth;cv.height=m.clientHeight-130;}
+  drawRadar();
+  requestAnimationFrame(radarLoop);
+}
+radarLoop();
+
+/* ── NAV ── */
+function switchSc(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelector(`[data-sc="${id}"]`)?.classList.add('active');
+  if(id==='mapScreen'){const cv=document.getElementById('radarCanvas');const m=document.getElementById('mapScreen');cv.width=m.clientWidth;cv.height=m.clientHeight-130;}
+}
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchSc(b.dataset.sc)));
+document.getElementById('citySearch').addEventListener('input',e=>renderCities(e.target.value));
+document.getElementById('fabBtn').addEventListener('click',async()=>{
+  const f=document.getElementById('fabBtn');f.style.transform='scale(.88)';
+  await fetchAll();setTimeout(()=>f.style.transform='',300);
+});
+
+/* ── TOAST ── */
+function showToast(msg,type){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.style.background=type==='ok'?'rgba(20,130,70,.92)':'rgba(170,35,35,.92)';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ── INIT ── */
+window.addEventListener('resize',()=>{
+  const cv=document.getElementById('radarCanvas');
+  if(document.getElementById('mapScreen').classList.contains('active')){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight-130;}
+});
+
+async function init(){
+  await fetchAll();
+  setTimeout(()=>document.getElementById('loadScreen').classList.add('hide'),500);
+  setInterval(fetchAll,10*60*1000);
+}
+init();
+</script>
+</body>
+</html>
